@@ -519,6 +519,7 @@ fun BleChatScreen(vm: NativeBleChatViewModel) {
 
                     Spacer(Modifier.height(16.dp))
 
+                    //need copying message
                     if (tabIndex == 0) {
                         if (bonded.isEmpty()) {
                             Text(
