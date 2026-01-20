@@ -7,10 +7,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,7 +28,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -55,6 +60,8 @@ fun BleChatScreen(vm: NativeBleChatViewModel) {
     val prefs = remember { BlePrefs(context) }
     val btHelper = remember { AndroidBtHelper(context) }
     val scope = rememberCoroutineScope()
+
+    val clipboardManager = LocalClipboardManager.current
 
     val bluetoothManager = remember {
         context.getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
@@ -314,6 +321,11 @@ fun BleChatScreen(vm: NativeBleChatViewModel) {
                             val bubbleColor = if (isSent) neonBlue else neonGreen
                             val textColor = Color.Black
 
+                            val msgText = when (item) {
+                                is ChatItem.Sent -> item.text
+                                is ChatItem.Received -> item.text
+                            }
+
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = if (isSent) Arrangement.End else Arrangement.Start
@@ -325,13 +337,19 @@ fun BleChatScreen(vm: NativeBleChatViewModel) {
                                         RoundedCornerShape(16.dp, 16.dp, 16.dp, 4.dp)
                                     },
                                     color = bubbleColor,
-                                    modifier = Modifier.widthIn(max = 300.dp)
+                                    modifier = Modifier
+                                        .widthIn(max = 300.dp)
+                                        .pointerInput(msgText) {
+                                            detectTapGestures(
+                                                onLongPress = {
+                                                    clipboardManager.setText(AnnotatedString(msgText))
+                                                    Toast.makeText(context, "Copied", Toast.LENGTH_SHORT).show()
+                                                }
+                                            )
+                                        }
                                 ) {
                                     Text(
-                                        text = when (item) {
-                                            is ChatItem.Sent -> item.text
-                                            is ChatItem.Received -> item.text
-                                        },
+                                        text = msgText,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = textColor
